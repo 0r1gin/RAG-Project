@@ -20,7 +20,7 @@
     <main class="auth-main">
       <div class="auth-mark" data-logo></div>
       <h1 id="auth-title" class="auth-title">Sign in</h1>
-      <p id="auth-sub" class="auth-sub">Admin access to manage your document library</p>
+      <p id="auth-sub" class="auth-sub">Admin access to manage documents</p>
 
       <div class="auth-card">
         <form id="login-form">
@@ -40,7 +40,7 @@
         <form id="otp-form" hidden>
           <div class="otp-help">
             <span data-icon="send" data-size="16"></span>
-            <span>We sent a 6-digit code to your linked Telegram account. It expires shortly.</span>
+            <span>We sent a 6-digit code to your linked Telegram account. It expires in 5 minutes.</span>
           </div>
           <label class="field">
             <span class="field-label">Verification code</span>
@@ -48,7 +48,6 @@
                    pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="••••••" required>
           </label>
           <button type="submit" id="otp-btn" class="btn btn-primary btn-lg btn-block"><span>Verify</span></button>
-          <div class="divider">OR</div>
           <button type="button" id="restart-btn" class="btn btn-lg btn-block"><span>Start over</span></button>
         </form>
 

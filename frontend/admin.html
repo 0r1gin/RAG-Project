@@ -40,8 +40,8 @@
     <div class="page">
       <main class="settings">
         <header class="page-head">
-          <h1>Document library</h1>
-          <p>Manage the files your assistant reads before answering.</p>
+          <h1>Documents</h1>
+          <p>The files the assistant answers from.</p>
         </header>
 
         <section class="group" aria-labelledby="g-overview">
@@ -54,7 +54,7 @@
             </div>
             <div class="row">
               <span data-icon="layers" data-size="18"></span>
-              <span class="row-label">Indexed chunks</span>
+              <span class="row-label">Indexed passages</span>
               <span class="row-value"><strong id="stat-chunks">–</strong></span>
             </div>
             <div class="row">
@@ -78,6 +78,7 @@
             <div class="queue-head">
               <progress id="overall" class="progress" value="0" max="1"></progress>
               <span id="queue-meta" class="meta"></span>
+              <button id="upload-start" type="button" class="btn btn-sm btn-primary" hidden><span>Upload files</span></button>
               <button id="clear-finished" type="button" class="btn btn-sm"><span>Clear finished</span></button>
             </div>
             <ul id="queue" class="queue" aria-live="polite"></ul>
@@ -86,7 +87,7 @@
 
         <section class="group" aria-labelledby="g-docs">
           <div class="group-head">
-            <h2 id="g-docs" class="group-title">Documents</h2>
+            <h2 id="g-docs" class="group-title">All documents</h2>
             <div class="search">
               <span data-icon="search" data-size="16"></span>
               <input type="search" id="search" class="input" placeholder="Search by file name" aria-label="Search documents">
@@ -97,7 +98,8 @@
               <thead>
                 <tr>
                   <th>File</th>
-                  <th class="col-hide">Chunks</th>
+                  <th class="col-hide">Type</th>
+                  <th class="col-hide">Passages</th>
                   <th class="col-hide">Size</th>
                   <th class="col-hide">Uploaded</th>
                   <th><span class="sr-only">Actions</span></th>

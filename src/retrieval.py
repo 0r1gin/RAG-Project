@@ -89,6 +89,17 @@ def reciprocal_rank_fusion(rankings: list[list[str]], k: int = 60) -> list[tuple
     return sorted(fused.items(), key=lambda pair: (-pair[1], first_seen[pair[0]]))
 
 
+# ---------------- labels ----------------
+def source_label(passage: dict) -> str:
+    """'notes.pdf, p. 12', 'notes.pdf, pp. 12–13', or just the file name when pages are unknown."""
+    start, end = passage.get("page_start"), passage.get("page_end")
+    if start is None:
+        return passage["source"]
+    if end is None or end == start:
+        return f"{passage['source']}, p. {start}"
+    return f"{passage['source']}, pp. {start}–{end}"
+
+
 # ---------------- reranking ----------------
 RERANK_MODEL = os.getenv("RERANK_MODEL", "Xenova/ms-marco-MiniLM-L-6-v2")
 MODEL_CACHE = os.getenv("FASTEMBED_CACHE_PATH", ".cache/fastembed")

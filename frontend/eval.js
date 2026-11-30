@@ -31,6 +31,12 @@ function el(tag, props = {}, ...children) {
 const pct = (x) => (x === undefined || x === null ? "–" : `${Math.round(x * 100)}%`);
 const num2 = (x) => (x === undefined || x === null ? "–" : x.toFixed(2));
 const when = (iso) => (iso ? new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "–");
+// The button inside a clickable row. Its click bubbles up to the row, which does the work.
+function rowLink(text) {
+  const btn = el("button", { class: "row-link", text });
+  btn.type = "button";
+  return btn;
+}
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 function pill(text, kind) {
@@ -70,8 +76,8 @@ function updateCost() {
   $("run-judge").disabled = retrievalOnly;
   if (retrievalOnly) $("run-judge").checked = false;
   const calls = retrievalOnly ? 0 : n * modes * ($("run-judge").checked ? 2 : 1);
-  $("run-cost").textContent = `${n} questions × ${modes} mode${modes === 1 ? "" : "s"} · ` +
-    (calls ? `up to ${calls} Claude calls` : "no Claude calls (free)");
+  $("run-cost").textContent = `${plural(n, "question")} × ${plural(modes, "mode")} · ` +
+    (calls ? `up to ${plural(calls, "Claude call")}` : "no Claude calls (free)");
   $("run-cost").classList.toggle("free", calls === 0);
   $("run-btn").disabled = !n || !modes || isRunning();
 }
@@ -198,13 +204,10 @@ function renderQuestionTable(run) {
     ...modes.map((m) => el("th", { text: m })));
   const first = run.results[modes[0]] || [];
   const rows = first.map((r, i) => {
-    const tr = el("tr", {}, el("td", { class: "name", text: r.question }),
+    const tr = el("tr", {}, el("td", { class: "name" }, rowLink(r.question)),
       el("td", { class: "col-hide" }, pill(r.priority, r.priority === "critical" ? "failed" : "")),
       ...modes.map((m) => resultCell(run.results[m][i], run.retrieval_only)));
-    tr.tabIndex = 0;
-    const open = () => openDetail(run, i);
-    tr.addEventListener("click", open);
-    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+    tr.addEventListener("click", () => openDetail(run, i));
     return tr;
   });
   table.querySelector("tbody").replaceChildren(...rows);
@@ -264,7 +267,7 @@ function renderRunCharts(run) {
 
   const sets = [];
   if (!run.retrieval_only) sets.push({ label: "Answer score", data: s.map((x) => x.score * 100), backgroundColor: c.blue });
-  sets.push({ label: "Evidence found (top 3)", data: s.map((x) => x.hit_at_3 * 100), backgroundColor: c.green });
+  sets.push({ label: "Evidence in top 3", data: s.map((x) => x.hit_at_3 * 100), backgroundColor: c.green });
   sets.push({ label: "MRR", data: s.map((x) => x.mrr * 100), backgroundColor: c.purple, isMrr: true });
   makeChart("chart-modes", {
     type: "bar",
@@ -352,7 +355,7 @@ async function loadRuns() {
     const h = headline(r);
     const status = r.status === "running" ? `running ${r.done}/${r.total}` : r.status;
     const tr = el("tr", {},
-      el("td", { class: "num", text: when(r.started_at) }),
+      el("td", { class: "num" }, rowLink(when(r.started_at))),
       el("td", { class: "name", text: r.dataset_name }),
       el("td", { class: "col-hide", text: (r.modes || []).join(", ") }),
       el("td", { class: "num", text: h && h.score !== undefined ? pct(h.score) : (r.retrieval_only ? "retrieval only" : "–") }),
@@ -360,13 +363,10 @@ async function loadRuns() {
       el("td", {}, pill(status, STATUS_KIND[r.status] || "")));
     if (r.error) tr.title = r.error;
     tr.dataset.id = r.id;
-    tr.tabIndex = 0;
-    const open = async () => {
+    tr.addEventListener("click", async () => {
       if (r.status !== "done") { toast(r.error || "This run has no results yet", r.status === "failed" ? "error" : "info"); return; }
       try { showRun(await api(`/eval/runs/${r.id}`)); } catch (err) { toast(err.message, "error"); }
-    };
-    tr.addEventListener("click", open);
-    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+    });
     return tr;
   }));
   $("history-empty").hidden = runs.length > 0;
@@ -377,7 +377,11 @@ async function loadRuns() {
 
 function highlightHistory() {
   $("history-table").querySelectorAll("tbody tr").forEach((tr) => {
-    tr.classList.toggle("selected", !!shown && tr.dataset.id === shown.id);
+    const selected = !!shown && tr.dataset.id === shown.id;
+    tr.classList.toggle("selected", selected);
+    const link = tr.querySelector(".row-link");
+    if (selected) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
   });
 }
 
@@ -423,7 +427,7 @@ async function previewSet(d) {
   try {
     const data = await api(`/eval/datasets/${encodeURIComponent(d.id)}`);
     $("detail-title").textContent = data.name;
-    $("detail-sub").textContent = `${data.questions.length} questions`;
+    $("detail-sub").textContent = plural(data.questions.length, "question");
     const label = (k) => (Array.isArray(k) ? k.join(" / ") : k);
     $("detail-body").replaceChildren(...data.questions.map((q, i) => el("div", { class: "detail-item" },
       el("div", { class: "detail-head" }, el("strong", { text: `${i + 1}. ${q.question}` }), pill(q.priority, q.priority === "critical" ? "failed" : "")),
@@ -441,7 +445,7 @@ async function uploadSet(file) {
   body.append("file", file);
   try {
     const res = await api("/eval/datasets", { method: "POST", body });
-    toast(`Added "${res.name}" with ${res.count} questions`, "success");
+    toast(`Added "${res.name}" with ${plural(res.count, "question")}`, "success");
     await loadDatasets(res.id);
   } catch (err) {
     toast(err.message, "error", 9000);
@@ -460,7 +464,7 @@ drop.addEventListener("drop", (e) => uploadSet(e.dataTransfer.files[0]));
 
 function askDelete(d) {
   pendingDelete = d;
-  $("confirm-text").textContent = `"${d.name}" and its ${d.count} questions will be removed. Past runs keep their results.`;
+  $("confirm-text").textContent = `"${d.name}" and its ${plural(d.count, "question")} will be removed. Past runs keep their results.`;
   $("confirm-dialog").showModal();
 }
 $("confirm-cancel").addEventListener("click", () => $("confirm-dialog").close());

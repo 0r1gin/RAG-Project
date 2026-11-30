@@ -1,7 +1,7 @@
 import os
 import threading
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from pydantic import BaseModel, Field
 
 import auth
@@ -74,13 +74,33 @@ def list_documents():
     return store.list_documents()
 
 
-@router.post("/documents")
-def upload_document(file: UploadFile = File(...)):
+def _read_upload(file: UploadFile) -> bytes:
     data = file.file.read(documents.MAX_BYTES + 1)
     if len(data) > documents.MAX_BYTES:
         raise HTTPException(413, "File too large (max 5 MB)")
+    return data
+
+
+@router.get("/doc-types")
+def doc_types():
+    return documents.doc_types()
+
+
+@router.post("/documents/detect")
+def detect_document_type(file: UploadFile = File(...)):
+    """Guess a file's type before upload, so the admin can check or change it. Stores nothing."""
+    data = _read_upload(file)
     try:
-        return documents.add_document(os.path.basename(file.filename or "upload"), data)
+        return documents.detect_type(os.path.basename(file.filename or "upload"), data)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@router.post("/documents")
+def upload_document(file: UploadFile = File(...), doc_type: str = Form(documents.DEFAULT_DOC_TYPE)):
+    data = _read_upload(file)
+    try:
+        return documents.add_document(os.path.basename(file.filename or "upload"), data, doc_type)
     except ValueError as e:
         raise HTTPException(400, str(e))
 

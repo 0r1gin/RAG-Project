@@ -82,7 +82,7 @@ The **Evaluation** page (chart icon) checks the assistant against a set of quest
 | You see | It means |
 |---|---|
 | **Answer score** | Share of questions answered correctly, weighted by priority (critical = 3 points, high = 2, normal = 1) |
-| **Evidence found** | How often the passages given to Claude actually contained the answer |
+| **Evidence in top 3** | How often the passages given to Claude actually contained the answer |
 | **MRR** | How high the right passage ranks; 1.00 means it was always first |
 | **Retrieval time** | How long finding passages takes per question |
 | **PASS / CONFLICT / FAIL** | Correct / right words but wrong meaning (e.g. "I don't know", or "not X" when X is expected) / missing the expected words |
@@ -168,9 +168,11 @@ Generated and never committed: `chroma_db/` (search index), `.cache/` (ranking m
 ```
 
 **Adding a document** (`documents.py`)
-1. The text is extracted (`pypdf` for PDFs) and split into overlapping chunks of about 400 words.
-2. The chunks are saved in **Firestore**, the permanent copy.
-3. They are added to **Chroma**, the search index. If that fails, the Firestore copy is removed so the two never disagree.
+1. The admin page guesses each file's type (**General** or **FAQ / Q&A**) and shows it in a dropdown you can change before clicking **Upload**.
+2. The text is extracted page by page (`pypdf` for PDFs) and split into chunks of up to 200 tokens, small enough that the embedder (which reads only 256 tokens) sees all of each chunk. Chunks end at sentence boundaries and share their last sentence with the next one. FAQ files get one question and answer per chunk.
+3. Each chunk remembers its page numbers and section title, so sources read "notes.pdf, p. 12".
+4. The chunks are saved in **Firestore**, the permanent copy.
+5. They are added to **Chroma**, the search index, embedded with a "file — section" line above them so short chunks keep their context. If that fails, the Firestore copy is removed so the two never disagree.
 
 **Answering a question** (`query.py`, using `retrieval.py`)
 1. **Meaning search:** Chroma finds the 20 chunks closest in meaning to the question.
@@ -189,7 +191,7 @@ Generated and never committed: `chroma_db/` (search index), `.cache/` (ranking m
 | How answers are worded | `build_prompt()` in `src/query.py` | re-run the evaluation afterwards |
 | The live retrieval mode | `RETRIEVAL_MODE` in `.env` | `vector`, `vector+rerank`, `hybrid` or `hybrid+rerank` |
 | Chunks sent to Claude | `N_RESULTS` in `src/retrieval.py` | default 3 |
-| Chunk size | `CHUNK_WORDS`, `OVERLAP_WORDS` in `src/documents.py` | re-upload documents afterwards |
+| Chunk size | `CHUNK_TOKENS`, `OVERLAP_TOKENS` in `src/chunking.py` (embedder tokens) | re-upload documents afterwards |
 | Example questions on the chat page | `SUGGESTIONS` in `frontend/app.js` | |
 | Colours | variables at the top of `frontend/style.css` | light and dark sets |
 | Default evaluation questions | `tests/questions.json` | same fields as the CSV columns |

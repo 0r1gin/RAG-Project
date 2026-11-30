@@ -30,7 +30,7 @@ function showStep(step) {
   $("auth-title").textContent = step === "otp" ? "Check your Telegram" : "Sign in";
   $("auth-sub").textContent = step === "otp"
     ? "Enter the code to finish signing in"
-    : "Admin access to manage your document library";
+    : "Admin access to manage documents";
   if (step === "otp") {
     $("otp").value = "";
     $("otp").focus();

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from retrieval import BM25, reciprocal_rank_fusion, tokenize  # noqa: E402
+from retrieval import BM25, reciprocal_rank_fusion, source_label, tokenize  # noqa: E402
 
 
 # ---------------- tokenize ----------------
@@ -94,3 +94,14 @@ def test_rrf_with_one_list_keeps_its_order():
 
 def test_rrf_with_no_lists_is_empty():
     assert reciprocal_rank_fusion([]) == []
+
+
+# ---------------- source labels ----------------
+@pytest.mark.parametrize("passage, expected", [
+    ({"source": "notes.txt"}, "notes.txt"),
+    ({"source": "notes.txt", "page_start": None, "page_end": None}, "notes.txt"),
+    ({"source": "net.pdf", "page_start": 12, "page_end": 12}, "net.pdf, p. 12"),
+    ({"source": "net.pdf", "page_start": 12, "page_end": 13}, "net.pdf, pp. 12–13"),
+])
+def test_source_label(passage, expected):
+    assert source_label(passage) == expected

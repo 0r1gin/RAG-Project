@@ -13,8 +13,13 @@ const overallEl = $("overall");
 const dialog = $("confirm-dialog");
 
 let docs = [];
-let queue = [];        // { file, state: queued|uploading|done|failed|skipped, text }
+// { file, state, text, docType, reason }
+// state: detecting → ready (admin can change the type) → queued → uploading → done | failed | skipped
+let queue = [];
 let uploading = false;
+let detecting = false;
+let docTypes = [{ id: "general", label: "General" }];   // replaced by the server's list on load
+const typeLabel = (id) => (docTypes.find((t) => t.id === id) || { label: id || "General" }).label;
 let pendingDelete = null;
 
 initThemeToggle($("theme-toggle"));
@@ -56,7 +61,8 @@ function docRow(d) {
   const tr = document.createElement("tr");
   tr.append(
     fileCell(d.filename),
-    cell(d.chunk_count, "num col-hide"),
+    cell(typeLabel(d.doc_type), "col-hide"),
+    cell(formatCount(d.chunk_count), "num col-hide"),
     cell(formatBytes(d.size_bytes), "num col-hide"),
     cell(new Date(d.uploaded_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }), "num col-hide")
   );
@@ -76,8 +82,8 @@ function docRow(d) {
 }
 
 function render() {
-  $("stat-docs").textContent = docs.length;
-  $("stat-chunks").textContent = docs.reduce((n, d) => n + d.chunk_count, 0);
+  $("stat-docs").textContent = formatCount(docs.length);
+  $("stat-chunks").textContent = formatCount(docs.reduce((n, d) => n + d.chunk_count, 0));
   $("stat-size").textContent = formatBytes(docs.reduce((n, d) => n + d.size_bytes, 0));
 
   const term = searchEl.value.trim().toLowerCase();
@@ -88,7 +94,13 @@ function render() {
 }
 
 // ---------- upload queue ----------
-const isPending = (q) => q.state === "queued" || q.state === "uploading";
+const PENDING = new Set(["detecting", "ready", "queued", "uploading"]);
+const isPending = (q) => PENDING.has(q.state);
+const PILL_TEXT = {
+  detecting: "Detecting type…", ready: "Ready", queued: "Waiting", uploading: "Processing…",
+  done: "Indexed", failed: "Failed", skipped: "Skipped",
+};
+const NAME_TAIL = 12;   // characters kept after the ellipsis in a long file name
 
 function validate(file) {
   const name = file.name.toLowerCase();
@@ -115,12 +127,51 @@ function addFiles(fileList) {
       queue.push({ file, state: "skipped", text: "Already uploaded. Delete it first to replace it." });
     } else {
       known.add(file.name.toLowerCase());
-      queue.push({ file, state: "queued", text: "" });
+      queue.push({ file, state: "detecting", text: "", docType: "general", reason: "" });
     }
   }
   if (overflow) toast(`Only ${MAX_FILES} files at a time. ${overflow} not added.`, "error");
   renderQueue();
-  processQueue();
+  detectTypes();
+}
+
+// Ask the server to guess each new file's type; the admin checks it before uploading.
+async function detectTypes() {
+  if (detecting) return;
+  detecting = true;
+  let item;
+  while ((item = queue.find((q) => q.state === "detecting"))) {
+    try {
+      const body = new FormData();
+      body.append("file", item.file);
+      const result = await api("/documents/detect", { method: "POST", body });
+      item.docType = result.doc_type;
+      item.reason = `Detected: ${result.reason}`;
+    } catch (err) {
+      item.docType = "general";
+      item.reason = `Could not detect the type (${err.message}). Defaulted to General.`;
+    }
+    item.state = "ready";
+    renderQueue();
+  }
+  detecting = false;
+  renderQueue();
+}
+
+function typeSelect(item) {
+  const select = document.createElement("select");
+  select.className = "input type-select";
+  select.setAttribute("aria-label", `Document type for ${item.file.name}`);
+  select.title = item.reason;
+  for (const t of docTypes) {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = t.label;
+    select.append(opt);
+  }
+  select.value = item.docType;
+  select.addEventListener("change", () => { item.docType = select.value; });
+  return select;
 }
 
 function renderQueue() {
@@ -130,21 +181,66 @@ function renderQueue() {
   overallEl.value = finished;
   $("queue-meta").textContent = `${finished} of ${queue.length} done`;
 
-  queueEl.replaceChildren(
-    ...queue.map((q) => {
-      const li = document.createElement("li");
-      const name = document.createElement("span");
-      name.className = "fname";
-      name.textContent = q.file.name;
-      name.title = q.file.name;
-      const state = document.createElement("span");
-      state.className = `pill ${q.state}`;
-      state.textContent = q.state === "queued" ? "Waiting" : q.text;
-      state.title = state.textContent;
-      li.append(icon("file", 16), name, state);
-      return li;
-    })
-  );
+  const ready = queue.filter((q) => q.state === "ready").length;
+  const startBtn = $("upload-start");
+  startBtn.hidden = ready === 0;
+  startBtn.disabled = detecting;
+  startBtn.querySelector("span").textContent = `Upload ${plural(ready, "file")}`;
+
+  for (const [item, row] of queueRows) {
+    if (!queue.includes(item)) { row.li.remove(); queueRows.delete(item); }
+  }
+  for (const item of queue) {          // the queue only grows at the end, so appending keeps the order
+    if (!queueRows.has(item)) queueRows.set(item, buildQueueRow(item));
+    updateQueueRow(item, queueRows.get(item));
+  }
+}
+
+// Rows are built once and updated in place: rebuilding them would close an open type menu and drop focus.
+const queueRows = new Map();   // queue item → its elements
+
+function textSpan(className, text) {
+  const el = document.createElement("span");
+  el.className = className;
+  el.textContent = text;       // textContent: file names can never inject HTML
+  return el;
+}
+
+function buildQueueRow(item) {
+  const li = document.createElement("li");
+  const chars = [...item.file.name];   // whole characters, so an emoji is never cut in half
+  const cut = Math.max(0, chars.length - NAME_TAIL);
+  const start = textSpan("fname-start", chars.slice(0, cut).join(""));
+  const end = textSpan("fname-end", chars.slice(cut).join(""));
+  start.setAttribute("aria-hidden", "true");
+  end.setAttribute("aria-hidden", "true");
+  const name = textSpan("fname", "");
+  name.title = item.file.name;
+  name.append(start, end, textSpan("sr-only", item.file.name));
+  const pill = textSpan("pill", "");
+  const note = textSpan("note", "");
+  li.append(icon("file", 16), name, pill, note);
+  queueEl.append(li);
+  return { li, pill, note, select: null };
+}
+
+function updateQueueRow(item, row) {
+  const text = PILL_TEXT[item.state];
+  row.pill.className = `pill ${item.state}`;
+  if (row.pill.textContent !== text) row.pill.textContent = text;
+
+  const note = (item.state === "ready" ? item.reason : item.text) || "";
+  row.note.className = `note ${item.state}`;
+  row.note.hidden = !note;
+  if (row.note.textContent !== note) row.note.textContent = note;
+
+  const wanted = item.state === "ready";
+  const stale = row.select && row.select.options.length !== docTypes.length;   // types arrived after the row
+  if (row.select && (!wanted || stale)) { row.select.remove(); row.select = null; }
+  if (wanted && !row.select) {
+    row.select = typeSelect(item);
+    row.pill.before(row.select);
+  }
 }
 
 async function processQueue() {
@@ -154,14 +250,14 @@ async function processQueue() {
 
   while ((item = queue.find((q) => q.state === "queued"))) {   // one file at a time
     item.state = "uploading";
-    item.text = "Processing…";
     renderQueue();
     try {
       const body = new FormData();
       body.append("file", item.file);
+      body.append("doc_type", item.docType);
       const result = await api("/documents", { method: "POST", body });
       item.state = "done";
-      item.text = `Indexed · ${result.chunk_count} chunks`;
+      item.text = `${typeLabel(result.doc_type)}, ${plural(result.chunk_count, "passage")}`;
       ok++;
     } catch (err) {
       item.state = "failed";
@@ -177,6 +273,12 @@ async function processQueue() {
     toast(`${ok} uploaded${failed ? `, ${failed} failed` : ""}`, failed ? "error" : "success");
   }
 }
+
+$("upload-start").addEventListener("click", () => {
+  queue.filter((q) => q.state === "ready").forEach((q) => { q.state = "queued"; });
+  renderQueue();
+  processQueue();
+});
 
 $("clear-finished").addEventListener("click", () => {
   queue = queue.filter(isPending);
@@ -202,7 +304,7 @@ dropzone.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 function askDelete(doc) {
   pendingDelete = doc;
   $("confirm-text").textContent =
-    `“${doc.filename}” and its ${doc.chunk_count} indexed chunks will be removed. This cannot be undone.`;
+    `“${doc.filename}” and its ${plural(doc.chunk_count, "indexed passage")} will be removed. This cannot be undone.`;
   dialog.showModal();
 }
 
@@ -227,6 +329,15 @@ $("confirm-ok").addEventListener("click", async () => {
 });
 
 searchEl.addEventListener("input", render);
-loadDocs();
+
+async function loadDocTypes() {
+  try {
+    docTypes = await api("/doc-types");
+  } catch {
+    /* keep the built-in default; uploads still work as General */
+  }
+}
+
+loadDocTypes().then(loadDocs);
 
 initLogout($("logout-btn"));

@@ -53,7 +53,7 @@
           <div class="kpis">
             <div class="kpi"><span class="kpi-label"><span data-icon="target" data-size="15"></span>Answer score</span><strong id="kpi-score">–</strong><small id="kpi-score-sub">weighted by priority</small></div>
             <div class="kpi"><span class="kpi-label"><span data-icon="trend" data-size="15"></span>MRR</span><strong id="kpi-mrr">–</strong><small>1.00 = evidence always ranked first</small></div>
-            <div class="kpi"><span class="kpi-label"><span data-icon="search" data-size="15"></span>Evidence found</span><strong id="kpi-hit">–</strong><small>in the 3 passages Claude sees</small></div>
+            <div class="kpi"><span class="kpi-label"><span data-icon="search" data-size="15"></span>Evidence in top 3</span><strong id="kpi-hit">–</strong><small>found in the passages Claude sees</small></div>
             <div class="kpi"><span class="kpi-label"><span data-icon="clock" data-size="15"></span>Retrieval time</span><strong id="kpi-ms">–</strong><small>average per question</small></div>
           </div>
         </section>
@@ -64,7 +64,7 @@
           <div class="chart-grid">
             <figure class="card chart-card">
               <figcaption>Mode comparison <small>selected run</small></figcaption>
-              <div class="chart-box"><canvas id="chart-modes" aria-label="Score, evidence found and MRR for each retrieval mode" role="img"></canvas></div>
+              <div class="chart-box"><canvas id="chart-modes" aria-label="Answer score, evidence in top 3 and MRR for each retrieval mode" role="img"></canvas></div>
             </figure>
             <figure class="card chart-card">
               <figcaption>Results per mode <small>selected run</small></figcaption>
@@ -112,7 +112,7 @@
           <div class="group-head"><h2 id="g-results" class="group-title">Results by mode</h2></div>
           <div class="card table-scroll">
             <table class="doc-table" id="summary-table">
-              <thead><tr><th>Mode</th><th>Score</th><th>Points</th><th>Evidence@3</th><th>Recall@10</th><th>MRR</th><th>ms</th></tr></thead>
+              <thead><tr><th>Mode</th><th>Answer score</th><th>Points</th><th>Evidence in top 3</th><th>Evidence in top 10</th><th>MRR</th><th>Time (ms)</th></tr></thead>
               <tbody></tbody>
             </table>
             <div id="summary-empty" class="empty-state"><span data-icon="chart" data-size="28"></span><span>Run an evaluation to see results.</span></div>
@@ -152,7 +152,7 @@
           <div class="group-head"><h2 id="g-history" class="group-title">Run history</h2><span class="muted small-text">Click a run to show it above</span></div>
           <div class="card table-scroll">
             <table class="doc-table clickable" id="history-table">
-              <thead><tr><th>Started</th><th>Question set</th><th class="col-hide">Modes</th><th>Score</th><th>MRR</th><th>Status</th></tr></thead>
+              <thead><tr><th>Started</th><th>Question set</th><th class="col-hide">Modes</th><th>Answer score</th><th>MRR</th><th>Status</th></tr></thead>
               <tbody></tbody>
             </table>
             <div id="history-empty" class="empty-state" hidden><span data-icon="clock" data-size="28"></span><span>No runs yet.</span></div>

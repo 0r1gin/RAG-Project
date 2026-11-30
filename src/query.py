@@ -4,15 +4,16 @@ import threading
 
 import anthropic
 import chromadb
+from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 from dotenv import load_dotenv
 
-from retrieval import N_RESULTS, BM25, Reranker, reciprocal_rank_fusion
+from retrieval import N_RESULTS, BM25, Reranker, reciprocal_rank_fusion, source_label
 
 load_dotenv(override=True)  # reads ANTHROPIC_API_KEY from .env
 
 MODEL = "claude-sonnet-5-5"   # if you get a model error, check docs.claude.com for current names
 N_CANDIDATES = 20             # passages each retriever contributes before fusion
-# The cross-encoder costs ~100 ms per 400-word passage on CPU, so only the best few are reranked.
+# The cross-encoder costs CPU time per passage (roughly ~50 ms per 200-token chunk), so only the best few are reranked.
 RERANK_CANDIDATES = int(os.getenv("RERANK_CANDIDATES", "10"))
 
 # vector        : embedding similarity only (the original behaviour)
@@ -27,12 +28,14 @@ if DEFAULT_MODE not in RETRIEVAL_MODES:
 active_mode = DEFAULT_MODE   # api.py lowers this to "hybrid" if the reranker can't load
 
 llm = anthropic.Anthropic()
-collection = chromadb.PersistentClient(path="chroma_db").get_or_create_collection("docs")
+# Named explicitly so documents.py can embed "header + chunk" while storing only the chunk.
+embedder = DefaultEmbeddingFunction()
+collection = chromadb.PersistentClient(path="chroma_db").get_or_create_collection("docs", embedding_function=embedder)
 reranker = Reranker()
 
 
 class KeywordIndex:
-    """BM25 over every chunk in the collection. Rebuilt lazily after documents change."""
+    """BM25 over every chunk in the collection (header + text). Rebuilt lazily after documents change."""
 
     def __init__(self, coll):
         self._coll = coll
@@ -48,9 +51,12 @@ class KeywordIndex:
         with self._lock:
             if self._stale:
                 self._stale = False   # set first: a change during the build marks it stale again
-                data = self._coll.get(include=["documents"])
+                data = self._coll.get(include=["documents", "metadatas"])
                 self._ids = data["ids"]
-                self._bm25 = BM25(data["documents"] or [])
+                self._bm25 = BM25([
+                    f"{(m or {}).get('header', '')}\n{d}"
+                    for d, m in zip(data["documents"] or [], data["metadatas"] or [])
+                ])
 
     def search(self, query: str, top_k: int) -> list[str]:
         self._ensure_fresh()
@@ -65,7 +71,7 @@ def _vector_ids(question: str, n: int) -> list[str]:
 
 
 def retrieve(question: str, mode: str | None = None, k: int = N_RESULTS) -> list[dict]:
-    """Best k passages for the question as dicts: id, text, source, chunk, score."""
+    """Best k passages for the question as dicts: id, text, source, chunk, page_start, page_end, score."""
     mode = mode or active_mode
     if mode not in RETRIEVAL_MODES:
         raise ValueError(f"Unknown retrieval mode {mode!r}")
@@ -85,7 +91,8 @@ def retrieve(question: str, mode: str | None = None, k: int = N_RESULTS) -> list
     got = collection.get(ids=ids, include=["documents", "metadatas"])
     by_id = {i: (d, m) for i, d, m in zip(got["ids"], got["documents"], got["metadatas"])}
     passages = [
-        {"id": i, "text": by_id[i][0], "source": by_id[i][1]["source"], "chunk": by_id[i][1]["chunk"], "score": s}
+        {"id": i, "text": by_id[i][0], "source": by_id[i][1]["source"], "chunk": by_id[i][1]["chunk"],
+         "page_start": by_id[i][1].get("page_start"), "page_end": by_id[i][1].get("page_end"), "score": s}
         for i, s in candidates if i in by_id
     ]
 
@@ -100,7 +107,7 @@ def retrieve(question: str, mode: str | None = None, k: int = N_RESULTS) -> list
 
 def build_prompt(question: str, passages: list[dict]) -> str:
     context = "\n\n".join(
-        f"[Source: {p['source']}, chunk {p['chunk']}]\n{p['text']}" for p in passages
+        f"[Source: {source_label(p)}]\n{p['text']}" for p in passages
     )
     return (
         "Answer the question using ONLY the context below. "
@@ -122,7 +129,7 @@ def answer_with_context(question: str, mode: str | None = None) -> dict:
     text = "".join(b.text for b in response.content if b.type == "text")
     return {
         "answer": text,
-        "sources": sorted({p["source"] for p in passages}),
+        "sources": list(dict.fromkeys(source_label(p) for p in passages)),   # best passage first, no repeats
         "passages": passages,
     }
 

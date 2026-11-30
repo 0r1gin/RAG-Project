@@ -47,8 +47,8 @@
       <main id="chat" class="chat">
         <section id="messages" aria-live="polite" aria-label="Conversation">
           <div id="empty" class="hero">
-            <h1 id="greeting" class="greeting">Good day, let's find some answers</h1>
-            <p class="hero-sub">Ask anything about your documents. Every answer cites where it came from.</p>
+            <h1 class="greeting">Ask your documents</h1>
+            <p class="hero-sub">Answers come only from the indexed files, and each one cites its sources.</p>
           </div>
         </section>
 
@@ -59,7 +59,7 @@
                       placeholder="Ask a question about your documents…"></textarea>
             <div class="composer-bar">
               <div class="composer-tools">
-                <a href="/admin.html" class="tool"><span data-icon="folder"></span><span class="tool-label">Library</span></a>
+                <a href="/admin.html" class="tool"><span data-icon="folder"></span><span class="tool-label">Documents</span></a>
                 <span class="tool-sep" aria-hidden="true"></span>
                 <button type="button" id="prompts-btn" class="tool"><span data-icon="bulb"></span><span class="tool-label">Try an example</span></button>
               </div>
@@ -71,11 +71,9 @@
               </div>
             </div>
           </form>
-          <p class="composer-hint">Enter to send · Shift+Enter for a new line · Each question is answered on its own, with no memory of earlier ones.</p>
+          <p class="composer-hint">Enter to send, Shift+Enter for a new line. Earlier questions aren't remembered.</p>
 
           <div id="suggestions" class="suggestions"></div>
-
-          <p class="secure-note"><span data-icon="lock" data-size="14"></span>Answers come only from your indexed documents</p>
         </div>
       </main>
     </div>

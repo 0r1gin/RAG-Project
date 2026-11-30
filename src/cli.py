@@ -64,8 +64,11 @@ def upload_folder(args):
     files = [p for p in sorted(folder.iterdir()) if p.suffix.lower() in documents.ALLOWED_EXTENSIONS]
     if not files:
         sys.exit(f"No .pdf or .txt files in {folder}/")
-    for path in files:
-        print(documents.add_document(path.name, path.read_bytes()))
+    for path in files:   # each file gets its auto-detected type, as on the admin page
+        data = path.read_bytes()
+        detected = documents.detect_type(path.name, data)
+        print(f"{path.name}: {detected['doc_type']} ({detected['reason']})")
+        print(documents.add_document(path.name, data, detected["doc_type"]))
 
 
 # ---------------- eval ----------------

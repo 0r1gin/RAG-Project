@@ -168,6 +168,10 @@ function setBusy(button, on) {
   button.disabled = on;
 }
 
+// 12840 → "12,840" in the reader's own format; plural(1, "passage") → "1 passage".
+const formatCount = (n) => Number(n || 0).toLocaleString();
+const plural = (n, one, many = `${one}s`) => `${formatCount(n)} ${Number(n) === 1 ? one : many}`;
+
 function formatBytes(n) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;

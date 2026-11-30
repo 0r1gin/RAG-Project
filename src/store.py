@@ -43,11 +43,14 @@ def _write_in_batches(items, apply):
         batch.commit()
 
 
-def save_document(doc_id: str, filename: str, size_bytes: int, chunks: list[str]):
+def save_document(doc_id: str, filename: str, size_bytes: int, chunks: list[dict], doc_type: str = "general"):
+    """chunks are dicts from chunking.chunk_pages: text, plus page_start/page_end when known."""
     def put(batch, pair):
-        i, text = pair
+        i, chunk = pair
         ref = db.collection("chunks").document(f"{doc_id}-{i}")
-        batch.set(ref, {"doc_id": doc_id, "source": filename, "chunk": i, "text": text})
+        fields = {"doc_id": doc_id, "source": filename, "chunk": i, "text": chunk["text"]}
+        fields.update({k: v for k, v in chunk.items() if k != "text" and v is not None})
+        batch.set(ref, fields)
 
     _write_in_batches(list(enumerate(chunks)), put)
     # Metadata last, so a failed upload never shows up in the document list.
@@ -55,6 +58,7 @@ def save_document(doc_id: str, filename: str, size_bytes: int, chunks: list[str]
         "filename": filename,
         "size_bytes": size_bytes,
         "chunk_count": len(chunks),
+        "doc_type": doc_type,
         "uploaded_at": datetime.now(timezone.utc),
     })
 

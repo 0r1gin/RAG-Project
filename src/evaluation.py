@@ -23,7 +23,7 @@ from typing import Literal, Optional, Union
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from retrieval import N_RESULTS
+from retrieval import N_RESULTS, source_label
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SET = ROOT / "tests" / "questions.json"
@@ -273,7 +273,7 @@ def check_retrieval(q: dict, passages: list[dict]) -> dict:
         "recall_at_10": ok("\n".join(texts[:RETRIEVAL_DEPTH])),
         "rr": 1.0 / first if first else 0.0,
         "first_rank": first,
-        "top_sources": [f"{p['source']}#{p['chunk']}" for p in passages[:N_RESULTS]],
+        "top_sources": [f"{source_label(p)} #{p['chunk']}" for p in passages[:N_RESULTS]],
     }
 
 

@@ -29,13 +29,6 @@ let busy = false;
 
 initThemeToggle($("theme-toggle"));
 
-// ---------- greeting ----------
-(function greet() {
-  const h = new Date().getHours();
-  const part = h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
-  $("greeting").textContent = `${part}, let's find some answers`;
-})();
-
 // ---------- suggestion cards ----------
 SUGGESTIONS.forEach((text, i) => {
   const style = SUGGESTION_STYLES[i % SUGGESTION_STYLES.length];
@@ -63,6 +56,15 @@ function renderMarkdown(text) {
   box.className = "prose";
   if (window.marked && window.DOMPurify) {
     box.innerHTML = DOMPurify.sanitize(marked.parse(text));   // sanitised: model output can't inject HTML
+    box.querySelectorAll("table").forEach((table) => {        // wide tables scroll on their own
+      const wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      wrap.tabIndex = 0;
+      wrap.setAttribute("role", "region");
+      wrap.setAttribute("aria-label", "Table");
+      table.replaceWith(wrap);
+      wrap.append(table);
+    });
   } else {
     box.textContent = text;
     box.style.whiteSpace = "pre-wrap";
@@ -73,6 +75,11 @@ function renderMarkdown(text) {
 function setConversationMode(on) {
   chatEl.classList.toggle("has-messages", on);
   emptyEl.hidden = on;
+}
+
+function scrollToRow(row, block) {
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  row.scrollIntoView({ behavior: calm ? "auto" : "smooth", block });
 }
 
 function addMessage(role) {
@@ -89,7 +96,7 @@ function addMessage(role) {
   bubble.className = "bubble";
   row.append(bubble);
   messagesEl.append(row);
-  row.scrollIntoView({ behavior: "smooth", block: "end" });
+  scrollToRow(row, "end");
   return { row, bubble };
 }
 
@@ -219,8 +226,8 @@ async function send(question) {
   } finally {
     clearTimeout(wakeTimer);
     setSending(false);
-    row.scrollIntoView({ behavior: "smooth", block: "end" });
-    input.focus();
+    scrollToRow(row, "start");   // the top of the answer, so it can be read from the beginning
+    input.focus({ preventScroll: true });
   }
 }
 
@@ -276,8 +283,8 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) showAdminLinks(); 
     if (data.chunks) {
       set("ok", "");
       const strong = document.createElement("strong");
-      strong.textContent = data.chunks.toLocaleString();
-      statusEl.append("Ready · ", strong, " passages");
+      strong.textContent = formatCount(data.chunks);
+      statusEl.append("Ready · ", strong, data.chunks === 1 ? " passage" : " passages");
     } else {
       set("warn", "No documents indexed yet");
       addBtn.hidden = false;
