@@ -29,8 +29,7 @@ const ICONS = {
   upload: "M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
   trash: "M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14",
   bulb: "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z",
-  book: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5",
-  sparkle: "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
   x: "M18 6 6 18M6 6l12 12",
   shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
@@ -38,15 +37,13 @@ const ICONS = {
   send: "M22 2 11 13M22 2l-7 20-4-9-9-4z",
   chart: "M3 3v18h18M8 17v-5M13 17V8M18 17v-9",
   play: "M7 4v16l13-8z",
-  target: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01",
-  trend: "M3 17l6-6 4 4 8-8M15 7h6v6",
   download: "M12 3v12M7 10l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4",
   eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
 };
 
 function iconSvg(name, size = 18) {
   return `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" ` +
-    `stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" ` +
+    `stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" ` +
     `aria-hidden="true" focusable="false"><path d="${ICONS[name] || ""}"/></svg>`;
 }
 
@@ -91,7 +88,7 @@ function initThemeToggle(button) {
   const isDark = () => document.documentElement.getAttribute("data-theme") === "dark";
   const render = () => {
     const label = isDark() ? "Switch to light mode" : "Switch to dark mode";
-    button.innerHTML = iconSvg(isDark() ? "sun" : "moon", 20);
+    button.innerHTML = iconSvg(isDark() ? "sun" : "moon");
     button.setAttribute("aria-label", label);
     button.dataset.tip = isDark() ? "Light mode" : "Dark mode";
   };
@@ -115,7 +112,7 @@ function toast(message, type = "info", ms = 4000) {
   }
   const el = document.createElement("div");
   el.className = `toast ${type}`;
-  el.append(icon(type === "error" ? "alert" : type === "success" ? "check" : "sparkle", 16));
+  el.append(icon(type === "error" ? "alert" : type === "success" ? "check" : "info"));
   const text = document.createElement("span");
   text.textContent = message;
   el.append(text);

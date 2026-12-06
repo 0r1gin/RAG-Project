@@ -42,6 +42,9 @@ const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyV
 function pill(text, kind) {
   return el("span", { class: `pill ${kind}`, text });
 }
+// The server sends "PASS"; the page reads "Pass".
+const sentence = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+const priorityTag = (p) => pill(sentence(p), p === "critical" ? "critical" : "plain");
 const STATUS_KIND = { PASS: "done", CONFLICT: "skipped", FAIL: "failed", done: "done", failed: "failed", running: "uploading" };
 
 // The summary that represents a run: the production mode if it ran, otherwise the first mode.
@@ -171,7 +174,7 @@ function renderSummaryTable(run) {
   const rows = (run.modes || []).filter((m) => run.summaries[m]).map((mode) => {
     const s = run.summaries[mode];
     const name = el("td", { class: "name" }, el("span", { text: mode }));
-    if (mode === run.production_mode) name.append(" ", pill("live", "uploading"));
+    if (mode === run.production_mode) name.append(" ", pill("Live", "uploading"));
     return el("tr", {}, name,
       el("td", { class: "num", text: s.score !== undefined ? pct(s.score) : "–" }),
       el("td", { class: "num", text: s.earned !== undefined ? `${s.earned}/${s.total}` : "–" }),
@@ -188,9 +191,9 @@ function resultCell(r, retrievalOnly) {
   const rank = r.retrieval.first_rank;
   const td = el("td");
   if (retrievalOnly) {
-    td.append(rank ? pill(`rank ${rank}`, rank <= 3 ? "done" : "skipped") : pill("missed", "failed"));
+    td.append(rank ? pill(`Rank ${rank}`, rank <= 3 ? "done" : "skipped") : pill("Missed", "failed"));
   } else {
-    td.append(pill(r.status, STATUS_KIND[r.status]),
+    td.append(pill(sentence(r.status), STATUS_KIND[r.status]),
       el("small", { class: "cell-note", text: rank ? `evidence #${rank}` : "no evidence" }));
   }
   return td;
@@ -205,7 +208,7 @@ function renderQuestionTable(run) {
   const first = run.results[modes[0]] || [];
   const rows = first.map((r, i) => {
     const tr = el("tr", {}, el("td", { class: "name" }, rowLink(r.question)),
-      el("td", { class: "col-hide" }, pill(r.priority, r.priority === "critical" ? "failed" : "")),
+      el("td", { class: "col-hide" }, priorityTag(r.priority)),
       ...modes.map((m) => resultCell(run.results[m][i], run.retrieval_only)));
     tr.addEventListener("click", () => openDetail(run, i));
     return tr;
@@ -222,7 +225,7 @@ function openDetail(run, index) {
     const r = run.results[mode][index];
     const rank = r.retrieval.first_rank;
     const head = el("div", { class: "detail-head" }, el("strong", { text: mode }));
-    if (!run.retrieval_only) head.append(pill(r.status, STATUS_KIND[r.status]));
+    if (!run.retrieval_only) head.append(pill(sentence(r.status), STATUS_KIND[r.status]));
     head.append(el("small", { class: "muted", text: rank ? `evidence at rank ${rank}` : "evidence not in the top 10" }));
     const block = el("div", { class: "detail-item" }, head,
       el("p", { class: "detail-meta", text: `Passages Claude saw: ${r.retrieval.top_sources.join(", ") || "none"}` }));
@@ -239,8 +242,8 @@ $("detail-close").addEventListener("click", () => $("detail-dialog").close());
 function palette() {
   return {
     text: cssVar("--muted"), grid: cssVar("--border"),
-    blue: cssVar("--c-blue"), green: cssVar("--success"), amber: cssVar("--c-amber"),
-    red: cssVar("--danger"), purple: cssVar("--c-purple"),
+    lead: cssVar("--accent"), second: cssVar("--chart-2"), third: cssVar("--chart-3"),
+    pass: cssVar("--success"), conflict: cssVar("--chart-3"), fail: cssVar("--danger"),
   };
 }
 
@@ -266,9 +269,9 @@ function renderRunCharts(run) {
   const percentAxis = { min: 0, max: 100, ticks: { callback: (v) => `${v}%` } };
 
   const sets = [];
-  if (!run.retrieval_only) sets.push({ label: "Answer score", data: s.map((x) => x.score * 100), backgroundColor: c.blue });
-  sets.push({ label: "Evidence in top 3", data: s.map((x) => x.hit_at_3 * 100), backgroundColor: c.green });
-  sets.push({ label: "MRR", data: s.map((x) => x.mrr * 100), backgroundColor: c.purple, isMrr: true });
+  if (!run.retrieval_only) sets.push({ label: "Answer score", data: s.map((x) => x.score * 100), backgroundColor: c.lead });
+  sets.push({ label: "Evidence in top 3", data: s.map((x) => x.hit_at_3 * 100), backgroundColor: run.retrieval_only ? c.lead : c.second });
+  sets.push({ label: "MRR", data: s.map((x) => x.mrr * 100), backgroundColor: c.third, isMrr: true });
   makeChart("chart-modes", {
     type: "bar",
     data: { labels: modes, datasets: sets.map((d) => ({ ...d, borderRadius: 4, maxBarThickness: 28 })) },
@@ -285,14 +288,14 @@ function renderRunCharts(run) {
   const results = modes.map((m) => run.results[m] || []);
   const breakdown = run.retrieval_only
     ? [
-        { label: "Evidence in top 3", data: results.map((rs) => rs.filter((r) => r.retrieval.hit_at_3).length), backgroundColor: c.green },
-        { label: "Only in top 10", data: results.map((rs) => rs.filter((r) => !r.retrieval.hit_at_3 && r.retrieval.recall_at_10).length), backgroundColor: c.amber },
-        { label: "Missed", data: results.map((rs) => rs.filter((r) => !r.retrieval.recall_at_10).length), backgroundColor: c.red },
+        { label: "Evidence in top 3", data: results.map((rs) => rs.filter((r) => r.retrieval.hit_at_3).length), backgroundColor: c.pass },
+        { label: "Only in top 10", data: results.map((rs) => rs.filter((r) => !r.retrieval.hit_at_3 && r.retrieval.recall_at_10).length), backgroundColor: c.conflict },
+        { label: "Missed", data: results.map((rs) => rs.filter((r) => !r.retrieval.recall_at_10).length), backgroundColor: c.fail },
       ]
     : [
-        { label: "Pass", data: s.map((x) => x.counts.PASS), backgroundColor: c.green },
-        { label: "Conflict", data: s.map((x) => x.counts.CONFLICT), backgroundColor: c.amber },
-        { label: "Fail", data: s.map((x) => x.counts.FAIL), backgroundColor: c.red },
+        { label: "Pass", data: s.map((x) => x.counts.PASS), backgroundColor: c.pass },
+        { label: "Conflict", data: s.map((x) => x.counts.CONFLICT), backgroundColor: c.conflict },
+        { label: "Fail", data: s.map((x) => x.counts.FAIL), backgroundColor: c.fail },
       ];
   makeChart("chart-breakdown", {
     type: "bar",
@@ -312,8 +315,8 @@ function renderHistoryChart() {
         { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })),
       datasets: [
         { label: "Answer score", data: done.map((r) => (headline(r).score ?? null) === null ? null : headline(r).score * 100),
-          borderColor: c.blue, backgroundColor: c.blue, yAxisID: "y", spanGaps: true, tension: 0.25 },
-        { label: "MRR", data: done.map((r) => headline(r).mrr), borderColor: c.purple, backgroundColor: c.purple,
+          borderColor: c.lead, backgroundColor: c.lead, yAxisID: "y", spanGaps: true, tension: 0.25 },
+        { label: "MRR", data: done.map((r) => headline(r).mrr), borderColor: c.second, backgroundColor: c.second,
           yAxisID: "y1", spanGaps: true, tension: 0.25, borderDash: [5, 4] },
       ],
     },
@@ -355,12 +358,12 @@ async function loadRuns() {
     const h = headline(r);
     const status = r.status === "running" ? `running ${r.done}/${r.total}` : r.status;
     const tr = el("tr", {},
-      el("td", { class: "num" }, rowLink(when(r.started_at))),
+      el("td", { class: "date" }, rowLink(when(r.started_at))),
       el("td", { class: "name", text: r.dataset_name }),
       el("td", { class: "col-hide", text: (r.modes || []).join(", ") }),
       el("td", { class: "num", text: h && h.score !== undefined ? pct(h.score) : (r.retrieval_only ? "retrieval only" : "–") }),
       el("td", { class: "num", text: h ? num2(h.mrr) : "–" }),
-      el("td", {}, pill(status, STATUS_KIND[r.status] || "")));
+      el("td", {}, pill(sentence(status), STATUS_KIND[r.status] || "")));
     if (r.error) tr.title = r.error;
     tr.dataset.id = r.id;
     tr.addEventListener("click", async () => {
@@ -404,21 +407,21 @@ async function loadDatasets(selectId) {
 
   $("set-table").querySelector("tbody").replaceChildren(...datasets.map((d) => {
     const name = el("td", { class: "name" }, el("span", { text: d.name }));
-    if (d.builtin) name.append(" ", pill("built-in", ""));
+    if (d.builtin) name.append(" ", pill("Built-in", ""));
     const actions = el("td", { class: "actions" });
-    const preview = el("button", { class: "btn btn-sm", title: "Preview questions" }, icon("eye", 15), el("span", { text: "Preview" }));
+    const preview = el("button", { class: "btn btn-sm", title: "Preview questions" }, icon("eye"), el("span", { text: "Preview" }));
     preview.type = "button";
     preview.addEventListener("click", () => previewSet(d));
     actions.append(preview);
     if (!d.builtin) {
-      const del = el("button", { class: "btn btn-sm btn-ghost", title: `Delete ${d.name}` }, icon("trash", 15));
+      const del = el("button", { class: "btn btn-sm btn-ghost", title: `Delete ${d.name}` }, icon("trash"));
       del.type = "button";
       del.setAttribute("aria-label", `Delete ${d.name}`);
       del.addEventListener("click", () => askDelete(d));
       actions.append(" ", del);
     }
     return el("tr", {}, name, el("td", { class: "num", text: d.count }),
-      el("td", { class: "num col-hide", text: d.builtin ? "tests/questions.json" : when(d.created_at) }), actions);
+      el("td", { class: "date col-hide", text: d.builtin ? "tests/questions.json" : when(d.created_at) }), actions);
   }));
   updateCost();
 }
@@ -430,7 +433,7 @@ async function previewSet(d) {
     $("detail-sub").textContent = plural(data.questions.length, "question");
     const label = (k) => (Array.isArray(k) ? k.join(" / ") : k);
     $("detail-body").replaceChildren(...data.questions.map((q, i) => el("div", { class: "detail-item" },
-      el("div", { class: "detail-head" }, el("strong", { text: `${i + 1}. ${q.question}` }), pill(q.priority, q.priority === "critical" ? "failed" : "")),
+      el("div", { class: "detail-head" }, el("strong", { text: `${i + 1}. ${q.question}` }), priorityTag(q.priority)),
       el("p", { class: "detail-meta", text: `Expects (${q.min_matches ? `at least ${q.min_matches}` : q.match}): ${q.keywords.map(label).join(", ")}` }),
       q.reference ? el("p", { class: "detail-meta", text: `Reference: ${q.reference}` }) : null)));
     $("detail-dialog").showModal();

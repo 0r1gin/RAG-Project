@@ -6,7 +6,7 @@
   <title>Evaluation · doc-chat</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400&display=swap">
   <link rel="stylesheet" href="style.css">
   <script src="common.js"></script>
 </head>
@@ -16,23 +16,23 @@
       <a href="/" class="rail-logo" aria-label="doc-chat home" data-logo></a>
       <div class="rail-group">
         <a href="/" class="rail-btn" data-tip="New chat" aria-label="New chat">
-          <span data-icon="plus" data-size="20"></span>
+          <span data-icon="plus"></span>
         </a>
         <a href="/" class="rail-btn" data-tip="Ask" aria-label="Ask a question">
-          <span data-icon="chat" data-size="20"></span>
+          <span data-icon="chat"></span>
         </a>
         <a href="/admin.html" class="rail-btn" data-tip="Documents" aria-label="Manage documents">
-          <span data-icon="folder" data-size="20"></span>
+          <span data-icon="folder"></span>
         </a>
         <a href="/eval.html" class="rail-btn active" data-tip="Evaluation" aria-label="Evaluation dashboard" aria-current="page">
-          <span data-icon="chart" data-size="20"></span>
+          <span data-icon="chart"></span>
         </a>
       </div>
       <div class="rail-spacer"></div>
       <div class="rail-group">
         <button id="theme-toggle" type="button" class="rail-btn"></button>
         <button id="logout-btn" type="button" class="rail-btn" data-tip="Sign out" aria-label="Sign out">
-          <span data-icon="logout" data-size="20"></span>
+          <span data-icon="logout"></span>
         </button>
       </div>
     </nav>
@@ -51,10 +51,10 @@
             <span id="showing" class="muted small-text">No runs yet</span>
           </div>
           <div class="kpis">
-            <div class="kpi"><span class="kpi-label"><span data-icon="target" data-size="15"></span>Answer score</span><strong id="kpi-score">–</strong><small id="kpi-score-sub">weighted by priority</small></div>
-            <div class="kpi"><span class="kpi-label"><span data-icon="trend" data-size="15"></span>MRR</span><strong id="kpi-mrr">–</strong><small>1.00 = evidence always ranked first</small></div>
-            <div class="kpi"><span class="kpi-label"><span data-icon="search" data-size="15"></span>Evidence in top 3</span><strong id="kpi-hit">–</strong><small>found in the passages Claude sees</small></div>
-            <div class="kpi"><span class="kpi-label"><span data-icon="clock" data-size="15"></span>Retrieval time</span><strong id="kpi-ms">–</strong><small>average per question</small></div>
+            <div class="kpi"><span class="kpi-label">Answer score</span><strong id="kpi-score">–</strong><small id="kpi-score-sub">weighted by priority</small></div>
+            <div class="kpi"><span class="kpi-label">MRR</span><strong id="kpi-mrr">–</strong><small>1.00 is always ranked first</small></div>
+            <div class="kpi"><span class="kpi-label">Evidence in top 3</span><strong id="kpi-hit">–</strong><small>passages Claude sees</small></div>
+            <div class="kpi"><span class="kpi-label">Retrieval time</span><strong id="kpi-ms">–</strong><small>average per question</small></div>
           </div>
         </section>
 
@@ -75,7 +75,7 @@
               <div class="chart-box"><canvas id="chart-history" aria-label="Answer score and MRR over recent runs" role="img"></canvas></div>
             </figure>
           </div>
-          <p id="charts-empty" class="empty-note" hidden>Charts appear after your first run.</p>
+          <p id="charts-empty" class="empty-note" hidden>Charts appear after your first run</p>
         </section>
 
         <!-- 3. Run -->
@@ -94,11 +94,11 @@
               <label class="toggle"><input type="checkbox" id="run-retrieval-only"><span class="switch" aria-hidden="true"></span>
                 <span><strong>Retrieval only</strong><small>Free and fast. Checks the passages, skips Claude.</small></span></label>
               <label class="toggle"><input type="checkbox" id="run-judge"><span class="switch" aria-hidden="true"></span>
-                <span><strong>LLM judge</strong><small>Claude double-checks each passing answer.</small></span></label>
+                <span><strong>LLM judge</strong><small>Claude double-checks each passing answer</small></span></label>
             </div>
             <div class="run-foot">
               <span id="run-cost" class="cost-note"></span>
-              <button type="submit" id="run-btn" class="btn btn-primary"><span data-icon="play" data-size="15"></span><span>Run evaluation</span></button>
+              <button type="submit" id="run-btn" class="btn btn-primary"><span data-icon="play"></span><span>Run evaluation</span></button>
             </div>
             <div id="run-progress" class="run-progress" hidden>
               <progress id="run-bar" class="progress" value="0" max="1"></progress>
@@ -112,10 +112,10 @@
           <div class="group-head"><h2 id="g-results" class="group-title">Results by mode</h2></div>
           <div class="card table-scroll">
             <table class="doc-table" id="summary-table">
-              <thead><tr><th>Mode</th><th>Answer score</th><th>Points</th><th>Evidence in top 3</th><th>Evidence in top 10</th><th>MRR</th><th>Time (ms)</th></tr></thead>
+              <thead><tr><th>Mode</th><th class="num">Answer score</th><th class="num">Points</th><th class="num">Evidence in top 3</th><th class="num">Evidence in top 10</th><th class="num">MRR</th><th class="num">Time (ms)</th></tr></thead>
               <tbody></tbody>
             </table>
-            <div id="summary-empty" class="empty-state"><span data-icon="chart" data-size="28"></span><span>Run an evaluation to see results.</span></div>
+            <div id="summary-empty" class="empty-state"><span data-icon="chart"></span><span>Run an evaluation to see results</span></div>
           </div>
 
           <div class="group-head spaced"><h2 class="group-title">Results by question</h2><span class="muted small-text">Click a row for answers and passages</span></div>
@@ -131,17 +131,17 @@
         <section class="group" aria-labelledby="g-sets">
           <div class="group-head">
             <h2 id="g-sets" class="group-title">Question sets</h2>
-            <button type="button" id="template-btn" class="btn btn-sm"><span data-icon="download" data-size="15"></span><span>CSV template</span></button>
+            <button type="button" id="template-btn" class="btn btn-sm"><span data-icon="download"></span><span>CSV template</span></button>
           </div>
           <label class="dropzone compact" id="set-drop">
             <input type="file" id="set-file" accept=".csv,.json">
-            <span class="dz-icon"><span data-icon="upload" data-size="20"></span></span>
+            <span class="dz-icon"><span data-icon="upload"></span></span>
             <span class="dz-title"><span>Upload a question set</span> or drag it here</span>
             <span class="dz-sub">CSV or JSON · up to 100 questions · see the template for the columns</span>
           </label>
-          <div class="card table-scroll" style="margin-top:.9rem">
+          <div class="card table-scroll">
             <table class="doc-table" id="set-table">
-              <thead><tr><th>Name</th><th>Questions</th><th class="col-hide">Uploaded</th><th><span class="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>Name</th><th class="num">Questions</th><th class="col-hide">Uploaded</th><th><span class="sr-only">Actions</span></th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -152,10 +152,10 @@
           <div class="group-head"><h2 id="g-history" class="group-title">Run history</h2><span class="muted small-text">Click a run to show it above</span></div>
           <div class="card table-scroll">
             <table class="doc-table clickable" id="history-table">
-              <thead><tr><th>Started</th><th>Question set</th><th class="col-hide">Modes</th><th>Answer score</th><th>MRR</th><th>Status</th></tr></thead>
+              <thead><tr><th>Started</th><th>Question set</th><th class="col-hide">Modes</th><th class="num">Answer score</th><th class="num">MRR</th><th>Status</th></tr></thead>
               <tbody></tbody>
             </table>
-            <div id="history-empty" class="empty-state" hidden><span data-icon="clock" data-size="28"></span><span>No runs yet.</span></div>
+            <div id="history-empty" class="empty-state" hidden><span data-icon="clock"></span><span>No runs yet</span></div>
           </div>
         </section>
       </main>
@@ -173,7 +173,7 @@
 
   <dialog id="confirm-dialog" aria-labelledby="confirm-title">
     <div class="dialog-body">
-      <div class="dialog-icon"><span data-icon="trash" data-size="20"></span></div>
+      <div class="dialog-icon"><span data-icon="trash"></span></div>
       <h3 id="confirm-title">Delete question set?</h3>
       <p id="confirm-text"></p>
     </div>

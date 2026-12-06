@@ -20,7 +20,7 @@ An admin panel lets you manage the documents and **test how accurate the answers
 You need **Python 3.10+**, an **Anthropic API key**, a free **Firebase** project and a **Telegram** account with a public username. The full setup (about 15 minutes) is in [Setup in detail](#setup-in-detail). In short:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/doc-chat.git
+git clone https://github.com/0r1gin/RAG-Project.git
 cd doc-chat
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate

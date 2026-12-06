@@ -8,3 +8,7 @@ firestoreAccountKey.json
 .cache/
 .pytest_cache/
 eval-results*.json
+node_modules/
+/package.json
+/package-lock.json
+/unslop-story/

@@ -6,12 +6,6 @@ const SUGGESTIONS = [
   "What does assembly language use?",
   "What are decision structures?",
 ];
-const SUGGESTION_STYLES = [
-  { icon: "sparkle", color: "var(--c-purple)" },
-  { icon: "book", color: "var(--c-green)" },
-  { icon: "search", color: "var(--c-blue)" },
-  { icon: "bulb", color: "var(--c-amber)" },
-];
 const MAX_CHARS = 500;
 
 const $ = (id) => document.getElementById(id);
@@ -29,16 +23,12 @@ let busy = false;
 
 initThemeToggle($("theme-toggle"));
 
-// ---------- suggestion cards ----------
-SUGGESTIONS.forEach((text, i) => {
-  const style = SUGGESTION_STYLES[i % SUGGESTION_STYLES.length];
+// ---------- suggestions ----------
+SUGGESTIONS.forEach((text) => {
   const card = document.createElement("button");
   card.type = "button";
   card.className = "suggestion";
-  card.style.setProperty("--c", style.color);
-  const label = document.createElement("span");
-  label.textContent = text;
-  card.append(icon(style.icon, 18), label);
+  card.textContent = text;
   card.addEventListener("click", () => send(text));
   $("suggestions").append(card);
 });
@@ -120,29 +110,49 @@ function actionButton(iconName, text, onClick) {
   btn.className = "action-btn";
   const label = document.createElement("span");
   label.textContent = text;
-  btn.append(icon(iconName, 15), label);
+  btn.append(icon(iconName), label);
   btn.addEventListener("click", onClick);
   return btn;
+}
+
+// "notes.pdf, pp. 12–13" → file name and page label; a source without pages stays whole.
+function splitSource(source) {
+  const match = /^(.*), (pp?\. \d+(?:–\d+)?)$/.exec(source);
+  return match ? { name: match[1], pages: match[2] } : { name: source, pages: "" };
+}
+
+function sourceList(sources) {
+  const list = document.createElement("ol");
+  list.className = "sources";
+  for (const source of sources) {
+    const { name, pages } = splitSource(source);
+    const item = document.createElement("li");
+    const file = document.createElement("span");
+    file.className = "source-name";
+    file.textContent = name;            // textContent: file names can never inject HTML
+    item.append(file);
+    if (pages) {
+      const flag = document.createElement("span");
+      flag.className = "page-flag";
+      flag.textContent = pages;
+      item.append(" ", flag);
+    }
+    list.append(item);
+  }
+  return list;
 }
 
 function showAnswer(bubble, { answer, sources }) {
   bubble.replaceChildren(renderMarkdown(answer));
 
+  const hasSources = !!(sources && sources.length);
   const meta = document.createElement("div");
   meta.className = "bubble-meta";
-  if (sources && sources.length) {
+  if (hasSources) {
     const label = document.createElement("span");
     label.className = "meta-label";
     label.textContent = "Sources";
     meta.append(label);
-    for (const name of sources) {
-      const chip = document.createElement("span");
-      chip.className = "source-chip";
-      const text = document.createElement("span");
-      text.textContent = name;
-      chip.append(icon("file", 14), text);
-      meta.append(chip);
-    }
   }
 
   const actions = document.createElement("div");
@@ -150,8 +160,8 @@ function showAnswer(bubble, { answer, sources }) {
   const copy = actionButton("copy", "Copy", async () => {
     try {
       await navigator.clipboard.writeText(answer);
-      copy.replaceChildren(icon("check", 15), Object.assign(document.createElement("span"), { textContent: "Copied" }));
-      setTimeout(() => copy.replaceChildren(icon("copy", 15), Object.assign(document.createElement("span"), { textContent: "Copy" })), 1800);
+      copy.replaceChildren(icon("check"), Object.assign(document.createElement("span"), { textContent: "Copied" }));
+      setTimeout(() => copy.replaceChildren(icon("copy"), Object.assign(document.createElement("span"), { textContent: "Copy" })), 1800);
     } catch {
       toast("Could not copy", "error");
     }
@@ -159,13 +169,14 @@ function showAnswer(bubble, { answer, sources }) {
   actions.append(copy);
   meta.append(actions);
   bubble.append(meta);
+  if (hasSources) bubble.append(sourceList(sources));
 }
 
 function showError(bubble, row, question) {
   const box = document.createElement("div");
   box.className = "error-box";
   const text = document.createElement("span");
-  text.textContent = "Something went wrong reaching the server.";
+  text.textContent = "Could not reach the server";
   const retry = actionButton("refresh", "Try again", () => {
     const userRow = row.previousElementSibling;   // remove the failed exchange, then resend
     row.remove();
@@ -173,7 +184,7 @@ function showError(bubble, row, question) {
     send(question);
   });
   retry.classList.add("outlined");
-  box.append(icon("alert", 18), text, retry);
+  box.append(icon("alert"), text, retry);
   bubble.replaceChildren(box);
 }
 

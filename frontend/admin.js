@@ -64,7 +64,7 @@ function docRow(d) {
     cell(typeLabel(d.doc_type), "col-hide"),
     cell(formatCount(d.chunk_count), "num col-hide"),
     cell(formatBytes(d.size_bytes), "num col-hide"),
-    cell(new Date(d.uploaded_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }), "num col-hide")
+    cell(new Date(d.uploaded_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }), "date col-hide")
   );
   const td = document.createElement("td");
   td.className = "actions";
@@ -74,7 +74,7 @@ function docRow(d) {
   del.setAttribute("aria-label", `Delete ${d.filename}`);
   const label = document.createElement("span");
   label.textContent = "Delete";
-  del.append(icon("trash", 15), label);
+  del.append(icon("trash"), label);
   del.addEventListener("click", () => askDelete(d));
   td.append(del);
   tr.append(td);
@@ -219,7 +219,7 @@ function buildQueueRow(item) {
   name.append(start, end, textSpan("sr-only", item.file.name));
   const pill = textSpan("pill", "");
   const note = textSpan("note", "");
-  li.append(icon("file", 16), name, pill, note);
+  li.append(icon("file"), name, pill, note);
   queueEl.append(li);
   return { li, pill, note, select: null };
 }
